@@ -70,6 +70,12 @@ def test_valeurs_invalides_ignorees(fichier, contenu):
     assert valeurs_enregistrees(reglages()) == {}
 
 
+@pytest.fixture(autouse=True)
+def verrou_isole(tmp_path, monkeypatch):
+    """Le verrou d'instance unique ne doit pas être celui de l'utilisateur."""
+    monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path))
+
+
 class Arret(Exception):
     pass
 
@@ -96,6 +102,13 @@ def test_option_invalide_refusee(monkeypatch, arguments):
     with pytest.raises(SystemExit) as erreur:
         lancer(monkeypatch, *arguments)
     assert erreur.value.code == 2
+
+
+def test_seconde_instance_refusee(monkeypatch):
+    lancer(monkeypatch)
+    with pytest.raises(SystemExit) as erreur:
+        lancer(monkeypatch)
+    assert erreur.value.code == "Mousetrail est déjà lancé."
 
 
 @pytest.mark.parametrize("bouton", ["Ok", "Cancel"], ids=["ok", "annuler"])

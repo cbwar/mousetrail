@@ -6,6 +6,8 @@ Arrêt : Ctrl+C
 """
 
 import argparse
+import fcntl
+import os
 import signal
 import sys
 
@@ -13,6 +15,21 @@ from .configuration import valeurs_enregistrees
 from .icone import Icone
 from .qt import QtCore, QtGui, QtWidgets
 from .trainee import Trainee
+
+
+def verrouiller():
+    """Prend le verrou d'instance unique, que le noyau libère à la mort du processus."""
+    chemins = QtCore.QStandardPaths
+    dossier = chemins.writableLocation(chemins.StandardLocation.RuntimeLocation)
+    if not dossier:  # Qt refuse un dossier d'exécution qui n'est pas privé
+        sys.exit("Aucun dossier d'exécution utilisable.")
+    verrou = os.path.join(dossier, "mousetrail.lock")
+    # Le descripteur reste ouvert : le fermer libérerait le verrou.
+    descripteur = os.open(verrou, os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+    try:
+        fcntl.flock(descripteur, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        sys.exit("Mousetrail est déjà lancé.")
 
 
 def main():
@@ -29,6 +46,7 @@ def main():
     if not QtGui.QColor(opts.couleur).isValid():
         ap.error(f"couleur inconnue : {opts.couleur}")
 
+    verrouiller()
     signal.signal(signal.SIGINT, signal.SIG_DFL)
     app = QtWidgets.QApplication(sys.argv[:1])
     fenetre = Trainee(opts)

@@ -38,6 +38,8 @@ Les réglages sont enregistrés dans `~/.config/mousetrail/mousetrail.conf`.
 
 Une option donnée au lancement est prioritaire sur le réglage enregistré.
 
+Une seule instance tourne à la fois : un second lancement s'arrête aussitôt sans toucher à la première.
+
 ## Développement
 
 Le projet utilise [uv](https://docs.astral.sh/uv/).
