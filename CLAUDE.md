@@ -39,8 +39,10 @@ The code is in `src/mousetrail/`; the `mousetrail` command and `python -m mouset
 - `Trainee` is a single transparent, click-through window covering the whole virtual desktop. It receives no mouse
   events: a 16 ms timer (`actualiser`) polls `QCursor.pos()`, converts it to window coordinates, and drops points older
   than `--duree`. `paintEvent` then draws each segment with opacity and width fading with age.
-- The last point is always kept as the start of the next movement, and `visible_avant` triggers one final repaint to
-  clear the trail once it has expired.
+- The last point is always kept as the start of the next movement.
+- Only the trail's bounding rectangle is repainted (a full repaint of the virtual desktop costs the X server and the
+  compositor a lot), united with the previous one (`zone`) so that expired segments are cleared. Its margin must cover
+  anything `paintEvent` draws around the points.
 - `Icone` is the tray icon (Activer / Configurer… / Quitter) and `Configuration` its settings dialog. OK writes to the
   shared `opts` namespace, which the running `Trainee` reads on each frame, and to `QSettings`. `Trainee.couleur` is a
   `QColor` cached from `opts.couleur` and must be updated with it.
