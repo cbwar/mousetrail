@@ -38,6 +38,8 @@ The code is in `src/mousetrail/`; the `mousetrail` command and `python -m mouset
   `from .qt import QtCore, QtGui, QtWidgets`. Use fully scoped enums (`QtCore.Qt.WindowType.X`), which both accept.
 - The Wayland check and `QT_QPA_PLATFORM=xcb` are in `qt.py` and must stay before the Qt imports. Importing any module
   that uses Qt in a Wayland session exits the process.
+- Single instance: `verrouiller()` holds an `flock` in `XDG_RUNTIME_DIR`. It runs after option validation, so `--help`
+  still works, and before anything is shown. Code or tests that run `main()` must isolate `XDG_RUNTIME_DIR`.
 - `Trainee` is a single transparent, click-through window covering the whole virtual desktop. It receives no mouse
   events: a 16 ms timer (`actualiser`) polls `QCursor.pos()`, converts it to window coordinates, and drops points older
   than `--duree`. `paintEvent` then draws each segment with opacity and width fading with age.
