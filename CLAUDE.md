@@ -10,10 +10,21 @@ Mouse trail overlay for Linux, in Python 3.14 and PyQt6, managed with uv. It nee
 uv sync                                  # install dependencies
 uv run mousetrail                        # run the overlay (Ctrl+C to stop)
 uv run mousetrail --arc-en-ciel --duree 0.4 --taille 10   # --couleur "#00c8ff" for a fixed colour
-uv build                                 # build the package
+uv run ruff check                        # lint (defaults + import sorting + security rules)
+uv run ruff format                       # format (the release build runs it with --check)
+./build-deb.sh                           # build dist/mousetrail_<version>_all.deb
 ```
 
-No tests or linter are configured.
+No tests are configured.
+
+To release, bump `version` in `pyproject.toml`, run `uv lock`, commit, then push the matching `v<version>` tag:
+`.github/workflows/deb.yml` lints, builds the .deb and attaches it to a GitHub release. It fails if the tag and the
+version differ.
+
+## Python versions
+
+uv uses Python 3.14, but the .deb runs on the system Python and PyQt (Linux Mint 22: Python 3.12, PyQt6 6.6 or PyQt5
+5.15). Keep the code compatible with 3.12; ruff's `target-version` is set accordingly.
 
 ## Architecture
 

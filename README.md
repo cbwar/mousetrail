@@ -1,0 +1,58 @@
+# Mousetrail
+
+Une traînée lumineuse qui suit le curseur de la souris, pour Linux, avec une icône dans la zone de notification.
+
+Mousetrail fonctionne dans une session **X11** avec compositeur, comme celle de Linux Mint Cinnamon. Wayland n'est pas
+pris en charge.
+
+## Installation
+
+Téléchargez le fichier `.deb` depuis la page [Releases](https://github.com/cbwar/mousetrail/releases), puis :
+
+```bash
+sudo apt install ./mousetrail_*_all.deb
+```
+
+Le paquet est prévu pour Linux Mint 22 et Ubuntu 24.04. Il utilise le Python et le PyQt du système.
+
+Pour le désinstaller : `sudo apt remove mousetrail`.
+
+## Utilisation
+
+Lancez **Mousetrail** depuis le menu des applications, ou la commande `mousetrail`. Le menu de l'icône propose :
+
+- **Activer** : affiche ou masque la traînée ;
+- **Configurer…** : règle la couleur, l'arc-en-ciel, la durée et la taille ;
+- **Quitter** : ferme l'application.
+
+Les réglages sont enregistrés dans `~/.config/mousetrail/mousetrail.conf`.
+
+### Options de la ligne de commande
+
+| Option | Effet | Valeur par défaut |
+| --- | --- | --- |
+| `--couleur` | Couleur, par nom ou par code (`red`, `"#ff8800"`) | `#00c8ff` |
+| `--arc-en-ciel` | Couleurs changeantes | désactivé |
+| `--duree` | Durée de la traînée, en secondes | `0.4` |
+| `--taille` | Épaisseur, en pixels | `10` |
+
+Une option donnée au lancement est prioritaire sur le réglage enregistré.
+
+## Développement
+
+Le projet utilise [uv](https://docs.astral.sh/uv/).
+
+```bash
+uv run mousetrail          # lancer l'application
+uv run ruff check          # vérifier le code
+uv run ruff format         # formater le code
+./build-deb.sh             # construire le .deb dans dist/
+```
+
+### Publier une version
+
+1. Modifiez `version` dans `pyproject.toml`, lancez `uv lock` et committez.
+2. Poussez le tag correspondant, par exemple `git tag v0.2.0 && git push origin v0.2.0`.
+
+GitHub Actions vérifie le code, construit le `.deb` et l'attache à une nouvelle release. La publication échoue si le tag
+ne correspond pas à la version.
