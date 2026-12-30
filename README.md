@@ -56,3 +56,7 @@ uv run ruff format         # formater le code
 
 GitHub Actions vérifie le code, construit le `.deb` et l'attache à une nouvelle release. La publication échoue si le tag
 ne correspond pas à la version.
+
+## Licence
+
+Mousetrail est distribué sous licence [GPL v3](LICENSE) ou toute version ultérieure.

@@ -1,8 +1,10 @@
 [project]
 name = "mousetrail"
 version = "0.1.0"
-description = "Add your description here"
+description = "Traînée de souris pour Linux (session X11 avec compositeur)"
 readme = "README.md"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
 authors = [
     { name = "cbwar", email = "cbwar@protonmail.com" }
 ]
