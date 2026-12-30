@@ -4,7 +4,9 @@ Usage : mousetrail [--couleur "#00c8ff"] [--arc-en-ciel]
                    [--duree 0.4] [--taille 10]
 Arrêt : Ctrl+C
 """
+
 import argparse
+import itertools
 import os
 import signal
 import sys
@@ -18,15 +20,35 @@ os.environ["QT_QPA_PLATFORM"] = "xcb"
 try:
     from PyQt6.QtCore import QPointF, QSettings, Qt, QTimer
     from PyQt6.QtGui import QColor, QCursor, QIcon, QPainter, QPen, QPixmap
-    from PyQt6.QtWidgets import (QApplication, QCheckBox, QColorDialog, QDialog, QDialogButtonBox,
-                                 QDoubleSpinBox, QFormLayout, QMenu, QPushButton, QSystemTrayIcon,
-                                 QWidget)
+    from PyQt6.QtWidgets import (
+        QApplication,
+        QCheckBox,
+        QColorDialog,
+        QDialog,
+        QDialogButtonBox,
+        QDoubleSpinBox,
+        QFormLayout,
+        QMenu,
+        QPushButton,
+        QSystemTrayIcon,
+        QWidget,
+    )
 except ImportError:
     from PyQt5.QtCore import QPointF, QSettings, Qt, QTimer
     from PyQt5.QtGui import QColor, QCursor, QIcon, QPainter, QPen, QPixmap
-    from PyQt5.QtWidgets import (QApplication, QCheckBox, QColorDialog, QDialog, QDialogButtonBox,
-                                 QDoubleSpinBox, QFormLayout, QMenu, QPushButton, QSystemTrayIcon,
-                                 QWidget)
+    from PyQt5.QtWidgets import (
+        QApplication,
+        QCheckBox,
+        QColorDialog,
+        QDialog,
+        QDialogButtonBox,
+        QDoubleSpinBox,
+        QFormLayout,
+        QMenu,
+        QPushButton,
+        QSystemTrayIcon,
+        QWidget,
+    )
 
 
 class Trainee(QWidget):
@@ -38,8 +60,11 @@ class Trainee(QWidget):
 
         w = Qt.WindowType
         self.setWindowFlags(
-            w.FramelessWindowHint | w.WindowStaysOnTopHint | w.Tool
-            | w.X11BypassWindowManagerHint | w.WindowTransparentForInput
+            w.FramelessWindowHint
+            | w.WindowStaysOnTopHint
+            | w.Tool
+            | w.X11BypassWindowManagerHint
+            | w.WindowTransparentForInput
             | w.WindowDoesNotAcceptFocus
         )
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
@@ -89,7 +114,7 @@ class Trainee(QWidget):
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         instant = time.monotonic()
         pts = list(self.points)
-        for i, (a, b) in enumerate(zip(pts, pts[1:])):
+        for i, (a, b) in enumerate(itertools.pairwise(pts)):
             vie = max(0.0, 1 - (instant - b[2]) / self.opts.duree)
             if vie == 0:
                 continue
@@ -98,8 +123,14 @@ class Trainee(QWidget):
             else:
                 c = QColor(self.couleur)
             c.setAlphaF(vie)
-            p.setPen(QPen(c, max(1.0, self.opts.taille * vie), Qt.PenStyle.SolidLine,
-                          Qt.PenCapStyle.RoundCap))
+            p.setPen(
+                QPen(
+                    c,
+                    max(1.0, self.opts.taille * vie),
+                    Qt.PenStyle.SolidLine,
+                    Qt.PenCapStyle.RoundCap,
+                )
+            )
             p.drawLine(QPointF(a[0], a[1]), QPointF(b[0], b[1]))
 
 
@@ -205,6 +236,7 @@ class Icone(QSystemTrayIcon):
 
 def valeurs_enregistrees(reglages):
     """Réglages sauvegardés, sans les valeurs invalides."""
+
     def positif(v):
         return 0 < v < float("inf")
 
