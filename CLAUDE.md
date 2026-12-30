@@ -50,5 +50,8 @@ The code is in `src/mousetrail/`; the `mousetrail` command and `python -m mouset
   `QColor` cached from `opts.couleur` and must be updated with it.
 - Precedence is command line > saved settings > built-in defaults: `valeurs_enregistrees` drops invalid saved values and
   `main` passes the rest to `ap.set_defaults()`.
+- Start at login: the autostart file is the only state (no `QSettings` key). `src/mousetrail/mousetrail.desktop` is both
+  the .deb menu entry and its template; `demarrage.py` replaces the exact line `Exec=mousetrail`. Tests that open the
+  dialog must isolate `XDG_CONFIG_HOME`.
 
 Identifiers, comments, CLI options and messages are in French.

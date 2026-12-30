@@ -10,9 +10,10 @@ auteur=$(sed -n 's/.*name = "\(.*\)", email = "\(.*\)".*/\1 <\2>/p' pyproject.to
 racine=$(mktemp -d)
 trap 'rm -rf "$racine"' EXIT
 chmod 755 "$racine"
-mkdir -p "$racine"/{DEBIAN,usr/bin,usr/share/applications}
+mkdir -p "$racine"/{DEBIAN,usr/bin}
 
-install -Dm644 -t "$racine/usr/lib/python3/dist-packages/mousetrail" src/mousetrail/*.py
+install -Dm644 -t "$racine/usr/lib/python3/dist-packages/mousetrail" src/mousetrail/{*.py,*.desktop}
+install -Dm644 -t "$racine/usr/share/applications" src/mousetrail/mousetrail.desktop
 install -Dm644 LICENSE "$racine/usr/share/doc/mousetrail/copyright"
 
 cat > "$racine/usr/bin/mousetrail" <<'FIN'
@@ -22,16 +23,6 @@ from mousetrail.__main__ import main
 main()
 FIN
 chmod 755 "$racine/usr/bin/mousetrail"
-
-cat > "$racine/usr/share/applications/mousetrail.desktop" <<'FIN'
-[Desktop Entry]
-Type=Application
-Name=Mousetrail
-Comment=Traînée de souris
-Exec=mousetrail
-Icon=input-mouse
-Categories=Utility;
-FIN
 
 cat > "$racine/DEBIAN/control" <<FIN
 Package: mousetrail
