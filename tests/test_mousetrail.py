@@ -1,6 +1,7 @@
 """Tests of the settings, the dialog and the toggle, on a virtual X server."""
 
 import os
+import subprocess
 import sys
 from argparse import Namespace
 from importlib.metadata import version
@@ -8,7 +9,8 @@ from unittest.mock import Mock
 
 import pytest
 
-from mousetrail import __main__
+from mousetrail import __main__, x11
+from mousetrail import trail as trail_module
 from mousetrail.qt import QtCore, QtGui, QtWidgets
 from mousetrail.settings import SettingsDialog, saved_settings
 from mousetrail.trail import Trail
@@ -36,7 +38,8 @@ def app():
 
 @pytest.fixture
 def trail(app):
-    window = Trail(Namespace(color="#00c8ff", rainbow=False, duration=0.4, size=10))
+    options = {"color": "#00c8ff", "rainbow": False, "duration": 0.4, "size": 10}
+    window = Trail(Namespace(**options, hide_fullscreen=False))
     window.show()
     yield window
     window.set_active(False)
@@ -56,10 +59,12 @@ def click(dialog, button):
 
 
 def test_valid_values_restored_with_their_type(settings_file):
-    write_settings(settings_file, "color=red\nrainbow=false\nduration=2\nsize=12.5")
+    content = "color=red\nrainbow=false\nduration=2\nsize=12.5\nhide_fullscreen=true"
+    write_settings(settings_file, content)
     values = saved_settings(open_settings_file())
-    assert values == {"color": "red", "rainbow": False, "duration": 2.0, "size": 12.5}
-    assert [type(v) for v in values.values()] == [str, bool, float, float]
+    expected = {"color": "red", "rainbow": False, "duration": 2.0, "size": 12.5}
+    assert values == {**expected, "hide_fullscreen": True}
+    assert [type(v) for v in values.values()] == [str, bool, float, float, bool]
 
 
 @pytest.mark.parametrize(
@@ -105,6 +110,14 @@ def test_precedence_command_line_then_saved_then_default(settings_file, monkeypa
     assert (opts.color, opts.duration, opts.size) == ("blue", 2.0, 10)
 
 
+def test_hide_fullscreen_is_off_by_default(monkeypatch):
+    assert not launch(monkeypatch).hide_fullscreen
+
+
+def test_hide_fullscreen_option(monkeypatch):
+    assert launch(monkeypatch, "--hide-fullscreen").hide_fullscreen
+
+
 @pytest.mark.parametrize("arguments", [["--duration", "0"], ["--size", "-1"], ["--color", "zzz"]])
 def test_invalid_option_rejected(monkeypatch, arguments):
     with pytest.raises(SystemExit) as error:
@@ -127,9 +140,11 @@ def test_dialog_applies_and_saves_on_ok_only(trail, button):
     dialog.rainbow_box.setChecked(True)
     dialog.duration_field.setValue(1.5)
     dialog.size_field.setValue(20)
+    dialog.fullscreen_box.setChecked(True)
     click(dialog, button)
 
     choice = {"color": "#ff0000", "rainbow": True, "duration": 1.5, "size": 20.0}
+    choice["hide_fullscreen"] = True
     ok = button == "Ok"
     assert vars(trail.opts) == (choice if ok else before)
     assert trail.color.name() == (choice if ok else before)["color"]
@@ -220,6 +235,67 @@ def test_deactivating_stops_clears_and_hides(trail):
     trail.set_active(True)
     assert trail.timer.isActive()
     assert trail.isVisible()
+
+
+def test_hidden_while_fullscreen(trail, monkeypatch):
+    fullscreen = Mock(return_value=True)
+    monkeypatch.setattr(trail_module, "fullscreen_active", fullscreen)
+    trail.refresh()
+    assert trail.isVisible()
+    fullscreen.assert_not_called()  # option off
+
+    trail.opts.hide_fullscreen = True
+    trail.refresh()
+    assert not trail.isVisible()
+    assert not trail.timer.isActive()
+    fullscreen.return_value = False
+    trail.refresh()
+    assert trail.isVisible()
+    assert trail.timer.isActive()
+
+    fullscreen.return_value = True
+    trail.refresh()
+    trail.opts.hide_fullscreen = False
+    trail.refresh()
+    assert trail.isVisible()
+
+
+def test_leaving_fullscreen_does_not_enable(trail, monkeypatch):
+    fullscreen = Mock(return_value=True)
+    monkeypatch.setattr(trail_module, "fullscreen_active", fullscreen)
+    trail.opts.hide_fullscreen = True
+    trail.refresh()
+    trail.set_active(False)
+    fullscreen.reset_mock()
+    fullscreen.return_value = False
+    trail.refresh()
+    assert not trail.isVisible()
+    fullscreen.assert_not_called()  # disabled
+    fullscreen.return_value = True
+    trail.set_active(True)
+    assert not trail.isVisible()
+
+
+@pytest.mark.parametrize(
+    ("window", "state", "expected"),
+    [
+        ("window id # 0x3a00007", "_NET_WM_STATE(ATOM) = _NET_WM_STATE_FULLSCREEN", True),
+        ("window id # 0x3a00007", "_NET_WM_STATE(ATOM) = _NET_WM_STATE_FOCUSED", False),
+        ("", "_NET_WM_STATE_FULLSCREEN", False),
+    ],
+    ids=["fullscreen", "window", "no_active_window"],
+)
+def test_fullscreen_active(monkeypatch, window, state, expected):
+    outputs = {"-root": window, "-id": state}
+    run = Mock(side_effect=lambda command, **_: Mock(stdout=outputs[command[1]]))
+    monkeypatch.setattr("subprocess.run", run)
+    assert x11.fullscreen_active() == expected
+
+
+@pytest.mark.parametrize("error", [OSError, subprocess.TimeoutExpired("xprop", 1)])
+def test_xprop_failure_is_not_fullscreen(monkeypatch, error):
+    monkeypatch.setattr("subprocess.run", Mock(side_effect=error))
+    assert not x11.fullscreen_active()
 
 
 def test_about_shows_the_version(trail):

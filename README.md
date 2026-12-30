@@ -22,7 +22,8 @@ Pour le désinstaller : `sudo apt remove mousetrail`.
 Lancez **Mousetrail** depuis le menu des applications, ou la commande `mousetrail`. Le menu de l'icône (clic gauche ou droit) propose :
 
 - **Enable** : affiche ou masque la traînée ;
-- **Settings…** : règle la couleur, l'arc-en-ciel, la durée, la taille et le lancement à l'ouverture de session ;
+- **Settings…** : règle la couleur, l'arc-en-ciel, la durée, la taille, le masquage
+  en plein écran et le lancement à l'ouverture de session ;
 - **About…** : affiche la version, la licence, le lien du projet et les versions de Python et de Qt ;
 - **Quit** : ferme l'application.
 
@@ -37,6 +38,7 @@ crée ou supprime `~/.config/autostart/mousetrail.desktop`.
 | `--rainbow` | Couleurs changeantes | désactivé |
 | `--duration` | Durée de la traînée, en secondes | `0.4` |
 | `--size` | Épaisseur, en pixels | `10` |
+| `--hide-fullscreen` | Masque la traînée quand la fenêtre active est en plein écran (jeux, vidéos) | désactivé |
 
 Une option donnée au lancement est prioritaire sur le réglage enregistré.
 

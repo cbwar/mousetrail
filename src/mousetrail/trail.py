@@ -6,6 +6,7 @@ import time
 from collections import deque
 
 from .qt import QtCore, QtGui, QtWidgets
+from .x11 import fullscreen_active
 
 
 class Trail(QtWidgets.QWidget):
@@ -35,6 +36,10 @@ class Trail(QtWidgets.QWidget):
         self.timer.timeout.connect(self.tick)
         self.timer.start(16)  # about 60 frames/s
 
+        self.fullscreen_timer = QtCore.QTimer(self)
+        self.fullscreen_timer.timeout.connect(self.refresh)
+        self.fullscreen_timer.start(1000)
+
     def fit(self, geometry):
         self.setGeometry(geometry)
 
@@ -62,7 +67,18 @@ class Trail(QtWidgets.QWidget):
 
     area = QtCore.QRect()  # trail area in the previous frame
 
-    def set_active(self, active):
+    enabled = True  # the Enable choice of the user
+    active = True  # enabled and not hidden by a fullscreen window
+
+    def set_active(self, enabled):
+        self.enabled = enabled
+        self.refresh()
+
+    def refresh(self):
+        active = self.enabled and not (self.opts.hide_fullscreen and fullscreen_active())
+        if active == self.active:
+            return
+        self.active = active
         if active:
             self.show()
             self.timer.start()
