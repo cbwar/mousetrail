@@ -1,4 +1,4 @@
-"""Tests des réglages, du dialogue et de l'activation, sous un serveur X virtuel."""
+"""Tests of the settings, the dialog and the toggle, on a virtual X server."""
 
 import os
 import sys
@@ -8,23 +8,23 @@ from unittest.mock import Mock
 import pytest
 
 from mousetrail import __main__
-from mousetrail.configuration import Configuration, valeurs_enregistrees
 from mousetrail.qt import QtCore, QtGui, QtWidgets
-from mousetrail.trainee import Trainee
+from mousetrail.settings import SettingsDialog, saved_settings
+from mousetrail.trail import Trail
 
-# Les tests ouvrent des fenêtres : jamais sur le bureau de l'utilisateur.
+# The tests open windows: never on the user's desktop.
 if "xvfb-run" not in os.environ.get("XAUTHORITY", ""):
-    pytest.exit("Lancer les tests avec : xvfb-run -a uv run --locked pytest", returncode=1)
+    pytest.exit("Run the tests with: xvfb-run -a uv run --locked pytest", returncode=1)
 
 
 @pytest.fixture(autouse=True)
-def fichier(tmp_path):
-    """Fichier de réglages temporaire, à la place de celui de l'utilisateur."""
+def settings_file(tmp_path):
+    """Temporary settings file, instead of the user's."""
     s = QtCore.QSettings
     s.setPath(s.Format.NativeFormat, s.Scope.UserScope, str(tmp_path))
-    chemin = tmp_path / "mousetrail" / "mousetrail.conf"
-    chemin.parent.mkdir()
-    return chemin
+    path = tmp_path / "mousetrail" / "mousetrail.conf"
+    path.parent.mkdir()
+    return path
 
 
 @pytest.fixture(scope="session")
@@ -33,167 +33,168 @@ def app():
 
 
 @pytest.fixture
-def trainee(app):
-    fenetre = Trainee(Namespace(couleur="#00c8ff", arc_en_ciel=False, duree=0.4, taille=10))
-    fenetre.show()
-    yield fenetre
-    fenetre.activer(False)
+def trail(app):
+    window = Trail(Namespace(color="#00c8ff", rainbow=False, duration=0.4, size=10))
+    window.show()
+    yield window
+    window.set_active(False)
 
 
-def reglages():
+def open_settings_file():
     return QtCore.QSettings("mousetrail", "mousetrail")
 
 
-def enregistrer(fichier, contenu):
-    fichier.write_text(f"[General]\n{contenu}\n")
+def write_settings(settings_file, content):
+    settings_file.write_text(f"[General]\n{content}\n")
 
 
-def cliquer(dialogue, bouton):
-    boutons = dialogue.findChild(QtWidgets.QDialogButtonBox)
-    boutons.button(getattr(QtWidgets.QDialogButtonBox.StandardButton, bouton)).click()
+def click(dialog, button):
+    buttons = dialog.findChild(QtWidgets.QDialogButtonBox)
+    buttons.button(getattr(QtWidgets.QDialogButtonBox.StandardButton, button)).click()
 
 
-def test_valeurs_valides_restaurees_avec_leur_type(fichier):
-    enregistrer(fichier, "couleur=red\narc_en_ciel=false\nduree=2\ntaille=12.5")
-    valeurs = valeurs_enregistrees(reglages())
-    assert valeurs == {"couleur": "red", "arc_en_ciel": False, "duree": 2.0, "taille": 12.5}
-    assert [type(v) for v in valeurs.values()] == [str, bool, float, float]
+def test_valid_values_restored_with_their_type(settings_file):
+    write_settings(settings_file, "color=red\nrainbow=false\nduration=2\nsize=12.5")
+    values = saved_settings(open_settings_file())
+    assert values == {"color": "red", "rainbow": False, "duration": 2.0, "size": 12.5}
+    assert [type(v) for v in values.values()] == [str, bool, float, float]
 
 
 @pytest.mark.parametrize(
-    "contenu",
+    "content",
     [
-        "couleur=zzz\nduree=-1\ntaille=abc",
-        "couleur=a, b\narc_en_ciel=1, 2\nduree=1, 2\ntaille=",
-        "couleur=@Invalid()\nduree=inf\ntaille=nan",
+        "color=zzz\nduration=-1\nsize=abc",
+        "color=a, b\nrainbow=1, 2\nduration=1, 2\nsize=",
+        "color=@Invalid()\nduration=inf\nsize=nan",
         "\x00[[[",
+        "couleur=red\narc_en_ciel=true\nduree=2\ntaille=12",
     ],
-    ids=["invalides", "virgules", "speciales", "corrompu"],
+    ids=["invalid", "commas", "special", "corrupt", "old_keys"],
 )
-def test_valeurs_invalides_ignorees(fichier, contenu):
-    enregistrer(fichier, contenu)
-    assert valeurs_enregistrees(reglages()) == {}
+def test_invalid_values_ignored(settings_file, content):
+    write_settings(settings_file, content)
+    assert saved_settings(open_settings_file()) == {}
 
 
 @pytest.fixture(autouse=True)
-def verrou_isole(tmp_path, monkeypatch):
-    """Le verrou d'instance unique ne doit pas être celui de l'utilisateur."""
+def isolated_lock(tmp_path, monkeypatch):
+    """The single-instance lock must not be the user's."""
     monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path))
 
 
-class Arret(Exception):
+class Stop(Exception):
     pass
 
 
-def lancer(monkeypatch, *arguments):
-    """Exécute main() jusqu'à la création de la traînée et rend ses options."""
-    trainee = Mock(side_effect=Arret)
+def launch(monkeypatch, *arguments):
+    """Run main() up to the creation of the trail and return its options."""
+    trail = Mock(side_effect=Stop)
     monkeypatch.setattr(sys, "argv", ["mousetrail", *arguments])
-    monkeypatch.setattr(__main__, "Trainee", trainee)
+    monkeypatch.setattr(__main__, "Trail", trail)
     monkeypatch.setattr(QtWidgets, "QApplication", Mock())
-    with pytest.raises(Arret):
+    with pytest.raises(Stop):
         __main__.main()
-    return trainee.call_args.args[0]
+    return trail.call_args.args[0]
 
 
-def test_priorite_ligne_de_commande_puis_reglage_puis_defaut(fichier, monkeypatch):
-    enregistrer(fichier, "couleur=red\nduree=2")
-    opts = lancer(monkeypatch, "--couleur", "blue")
-    assert (opts.couleur, opts.duree, opts.taille) == ("blue", 2.0, 10)
+def test_precedence_command_line_then_saved_then_default(settings_file, monkeypatch):
+    write_settings(settings_file, "color=red\nduration=2")
+    opts = launch(monkeypatch, "--color", "blue")
+    assert (opts.color, opts.duration, opts.size) == ("blue", 2.0, 10)
 
 
-@pytest.mark.parametrize("arguments", [["--duree", "0"], ["--taille", "-1"], ["--couleur", "zzz"]])
-def test_option_invalide_refusee(monkeypatch, arguments):
-    with pytest.raises(SystemExit) as erreur:
-        lancer(monkeypatch, *arguments)
-    assert erreur.value.code == 2
+@pytest.mark.parametrize("arguments", [["--duration", "0"], ["--size", "-1"], ["--color", "zzz"]])
+def test_invalid_option_rejected(monkeypatch, arguments):
+    with pytest.raises(SystemExit) as error:
+        launch(monkeypatch, *arguments)
+    assert error.value.code == 2
 
 
-def test_seconde_instance_refusee(monkeypatch):
-    lancer(monkeypatch)
-    with pytest.raises(SystemExit) as erreur:
-        lancer(monkeypatch)
-    assert erreur.value.code == "Mousetrail est déjà lancé."
+def test_second_instance_refused(monkeypatch):
+    launch(monkeypatch)
+    with pytest.raises(SystemExit) as error:
+        launch(monkeypatch)
+    assert error.value.code == "Mousetrail is already running."
 
 
-@pytest.mark.parametrize("bouton", ["Ok", "Cancel"], ids=["ok", "annuler"])
-def test_dialogue_applique_et_enregistre_seulement_sur_ok(trainee, bouton):
-    avant = dict(vars(trainee.opts))
-    dialogue = Configuration(trainee, reglages())
-    dialogue.montrer_couleur(QtGui.QColor("#ff0000"))
-    dialogue.arc_en_ciel.setChecked(True)
-    dialogue.duree.setValue(1.5)
-    dialogue.taille.setValue(20)
-    cliquer(dialogue, bouton)
+@pytest.mark.parametrize("button", ["Ok", "Cancel"], ids=["ok", "cancel"])
+def test_dialog_applies_and_saves_on_ok_only(trail, button):
+    before = dict(vars(trail.opts))
+    dialog = SettingsDialog(trail, open_settings_file())
+    dialog.show_color(QtGui.QColor("#ff0000"))
+    dialog.rainbow_box.setChecked(True)
+    dialog.duration_field.setValue(1.5)
+    dialog.size_field.setValue(20)
+    click(dialog, button)
 
-    choix = {"couleur": "#ff0000", "arc_en_ciel": True, "duree": 1.5, "taille": 20.0}
-    ok = bouton == "Ok"
-    assert vars(trainee.opts) == (choix if ok else avant)
-    assert trainee.couleur.name() == (choix if ok else avant)["couleur"]
-    assert valeurs_enregistrees(reglages()) == (choix if ok else {})
+    choice = {"color": "#ff0000", "rainbow": True, "duration": 1.5, "size": 20.0}
+    ok = button == "Ok"
+    assert vars(trail.opts) == (choice if ok else before)
+    assert trail.color.name() == (choice if ok else before)["color"]
+    assert saved_settings(open_settings_file()) == (choice if ok else {})
 
 
 @pytest.fixture(autouse=True)
-def demarrage(tmp_path, monkeypatch):
-    """Fichier autostart temporaire, à la place de celui de l'utilisateur."""
+def autostart(tmp_path, monkeypatch):
+    """Temporary autostart file, instead of the user's."""
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
     return tmp_path / "autostart" / "mousetrail.desktop"
 
 
-def valider(trainee, cocher, bouton="Ok"):
-    """Ouvre le dialogue, règle la case, valide et rend son état à l'ouverture."""
-    dialogue = Configuration(trainee, reglages())
-    avant = dialogue.au_demarrage.isChecked()
-    dialogue.au_demarrage.setChecked(cocher)
-    cliquer(dialogue, bouton)
-    return avant
+def confirm(trail, check, button="Ok"):
+    """Open the dialog, set the box, click and return its state on opening."""
+    dialog = SettingsDialog(trail, open_settings_file())
+    before = dialog.autostart_box.isChecked()
+    dialog.autostart_box.setChecked(check)
+    click(dialog, button)
+    return before
 
 
-def test_case_demarrage_cree_et_supprime_le_fichier(trainee, demarrage):
-    valider(trainee, True, "Cancel")
-    assert not demarrage.exists()
-    valider(trainee, True)
-    assert valider(trainee, False, "Cancel")
-    demarrage.write_text("retouche")
-    valider(trainee, True)  # case inchangée : le fichier n'est pas réécrit
-    assert demarrage.read_text() == "retouche"
-    valider(trainee, False)
-    assert not demarrage.exists()
+def test_autostart_box_creates_and_removes_the_file(trail, autostart):
+    confirm(trail, True, "Cancel")
+    assert not autostart.exists()
+    confirm(trail, True)
+    assert confirm(trail, False, "Cancel")
+    autostart.write_text("edited")
+    confirm(trail, True)  # box unchanged: the file is not rewritten
+    assert autostart.read_text() == "edited"
+    confirm(trail, False)
+    assert not autostart.exists()
 
 
-def test_entree_desactivee_par_le_bureau_reactivee(trainee, demarrage):
-    valider(trainee, True)
-    demarrage.write_text(demarrage.read_text() + "X-GNOME-Autostart-enabled=false\n")
-    assert not valider(trainee, True)
-    assert "enabled=false" not in demarrage.read_text()
+def test_entry_disabled_by_the_desktop_is_enabled_again(trail, autostart):
+    confirm(trail, True)
+    autostart.write_text(autostart.read_text() + "X-GNOME-Autostart-enabled=false\n")
+    assert not confirm(trail, True)
+    assert "enabled=false" not in autostart.read_text()
 
 
 @pytest.mark.parametrize(
-    ("programme", "commande"),
+    ("program", "command"),
     [
         ("/usr/bin/mousetrail", "mousetrail"),
         ("/a b/$x/100%/mousetrail", r'''"/a b/\\$x/100%%/mousetrail"'''),
     ],
-    ids=["paquet", "chemin_special"],
+    ids=["package", "special_path"],
 )
-def test_commande_de_demarrage(trainee, demarrage, monkeypatch, programme, commande):
-    monkeypatch.setattr(sys, "argv", [programme])
-    valider(trainee, True)
-    assert f"Exec={commande}\n" in demarrage.read_text()
+def test_autostart_command(trail, autostart, monkeypatch, program, command):
+    monkeypatch.setattr(sys, "argv", [program])
+    confirm(trail, True)
+    assert f"Exec={command}\n" in autostart.read_text()
 
 
-def test_echec_d_ecriture_sans_plantage(trainee, demarrage, capsys):
-    demarrage.parent.write_text("un fichier à la place du dossier")
-    valider(trainee, True)
-    assert "inchangé" in capsys.readouterr().err
+def test_write_failure_does_not_crash(trail, autostart, capsys):
+    autostart.parent.write_text("a file instead of the directory")
+    confirm(trail, True)
+    assert "unchanged" in capsys.readouterr().err
 
 
-def test_desactiver_arrete_vide_et_masque(trainee):
-    trainee.points.extend([(0, 0, 0.0), (5, 5, 0.0)])
-    trainee.activer(False)
-    assert not trainee.timer.isActive()
-    assert not trainee.points
-    assert not trainee.isVisible()
-    trainee.activer(True)
-    assert trainee.timer.isActive()
-    assert trainee.isVisible()
+def test_deactivating_stops_clears_and_hides(trail):
+    trail.points.extend([(0, 0, 0.0), (5, 5, 0.0)])
+    trail.set_active(False)
+    assert not trail.timer.isActive()
+    assert not trail.points
+    assert not trail.isVisible()
+    trail.set_active(True)
+    assert trail.timer.isActive()
+    assert trail.isVisible()

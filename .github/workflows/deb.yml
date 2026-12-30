@@ -1,4 +1,4 @@
-name: Publication du .deb
+name: Publish the .deb
 
 on:
   push:
@@ -8,27 +8,27 @@ permissions:
   contents: write
 
 jobs:
-  verifier:
+  checks:
     permissions:
       contents: read
-    uses: ./.github/workflows/verifications.yml
+    uses: ./.github/workflows/checks.yml
 
   deb:
-    needs: verifier
+    needs: checks
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Construire le paquet
+      - name: Build the package
         run: ./build-deb.sh
-      - name: Publier la release
+      - name: Publish the release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           deb="dist/mousetrail_${GITHUB_REF_NAME#v}_all.deb"
           if [ ! -f "$deb" ]; then
-            echo "::error::Le tag $GITHUB_REF_NAME ne correspond pas à la version de pyproject.toml"
+            echo "::error::Tag $GITHUB_REF_NAME does not match the version in pyproject.toml"
             exit 1
           fi
           gh release create "$GITHUB_REF_NAME" "$deb" --generate-notes
