@@ -2,6 +2,7 @@
 
 Usage: mousetrail [--color "#00c8ff"] [--rainbow]
                   [--duration 0.4] [--size 10] [--hide-fullscreen]
+                  [--no-hide-dragging]
 Stop: Ctrl+C
 """
 
@@ -39,6 +40,12 @@ def main():
     ap.add_argument("--duration", type=float, default=0.4, help="duration in seconds")
     ap.add_argument("--size", type=float, default=10, help="thickness in pixels")
     ap.add_argument("--hide-fullscreen", action="store_true", help="hide in fullscreen")
+    ap.add_argument(
+        "--hide-dragging",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="hide while dragging",
+    )
     settings = QtCore.QSettings("mousetrail", "mousetrail")
     ap.set_defaults(**saved_settings(settings))
     opts = ap.parse_args()

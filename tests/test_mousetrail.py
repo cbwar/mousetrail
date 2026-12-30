@@ -39,7 +39,7 @@ def app():
 @pytest.fixture
 def trail(app):
     options = {"color": "#00c8ff", "rainbow": False, "duration": 0.4, "size": 10}
-    window = Trail(Namespace(**options, hide_fullscreen=False))
+    window = Trail(Namespace(**options, hide_fullscreen=False, hide_dragging=False))
     window.show()
     yield window
     window.set_active(False)
@@ -59,12 +59,14 @@ def click(dialog, button):
 
 
 def test_valid_values_restored_with_their_type(settings_file):
-    content = "color=red\nrainbow=false\nduration=2\nsize=12.5\nhide_fullscreen=true"
+    content = (
+        "color=red\nrainbow=false\nduration=2\nsize=12.5\nhide_fullscreen=true\nhide_dragging=true"
+    )
     write_settings(settings_file, content)
     values = saved_settings(open_settings_file())
     expected = {"color": "red", "rainbow": False, "duration": 2.0, "size": 12.5}
-    assert values == {**expected, "hide_fullscreen": True}
-    assert [type(v) for v in values.values()] == [str, bool, float, float, bool]
+    assert values == {**expected, "hide_fullscreen": True, "hide_dragging": True}
+    assert [type(v) for v in values.values()] == [str, bool, float, float, bool, bool]
 
 
 @pytest.mark.parametrize(
@@ -110,12 +112,22 @@ def test_precedence_command_line_then_saved_then_default(settings_file, monkeypa
     assert (opts.color, opts.duration, opts.size) == ("blue", 2.0, 10)
 
 
-def test_hide_fullscreen_is_off_by_default(monkeypatch):
-    assert not launch(monkeypatch).hide_fullscreen
+@pytest.mark.parametrize(
+    ("arguments", "name", "expected"),
+    [
+        ([], "hide_fullscreen", False),
+        (["--hide-fullscreen"], "hide_fullscreen", True),
+        ([], "hide_dragging", True),
+        (["--no-hide-dragging"], "hide_dragging", False),
+    ],
+)
+def test_hide_options(monkeypatch, arguments, name, expected):
+    assert getattr(launch(monkeypatch, *arguments), name) is expected
 
 
-def test_hide_fullscreen_option(monkeypatch):
-    assert launch(monkeypatch, "--hide-fullscreen").hide_fullscreen
+def test_saved_hide_dragging_off_is_kept(settings_file, monkeypatch):
+    write_settings(settings_file, "hide_dragging=false")
+    assert launch(monkeypatch).hide_dragging is False
 
 
 @pytest.mark.parametrize("arguments", [["--duration", "0"], ["--size", "-1"], ["--color", "zzz"]])
@@ -141,10 +153,11 @@ def test_dialog_applies_and_saves_on_ok_only(trail, button):
     dialog.duration_field.setValue(1.5)
     dialog.size_field.setValue(20)
     dialog.fullscreen_box.setChecked(True)
+    dialog.dragging_box.setChecked(True)
     click(dialog, button)
 
     choice = {"color": "#ff0000", "rainbow": True, "duration": 1.5, "size": 20.0}
-    choice["hide_fullscreen"] = True
+    choice["hide_fullscreen"] = choice["hide_dragging"] = True
     ok = button == "Ok"
     assert vars(trail.opts) == (choice if ok else before)
     assert trail.color.name() == (choice if ok else before)["color"]
@@ -296,6 +309,47 @@ def test_fullscreen_active(monkeypatch, window, state, expected):
 def test_xprop_failure_is_not_fullscreen(monkeypatch, error):
     monkeypatch.setattr("subprocess.run", Mock(side_effect=error))
     assert not x11.fullscreen_active()
+
+
+def test_nothing_drawn_while_dragging(trail, monkeypatch):
+    pressed = Mock(return_value=True)
+    monkeypatch.setattr(trail_module, "left_button_pressed", pressed)
+
+    def move(x, y):
+        QtGui.QCursor.setPos(trail.geometry().topLeft() + QtCore.QPoint(x, y))
+        trail.tick()
+        return [point[:2] for point in trail.points]
+
+    move(10, 10)
+    assert move(50, 50) == [(10, 10), (50, 50)]
+    pressed.assert_not_called()  # option off
+
+    trail.opts.hide_dragging = True
+    previous = QtCore.QRect(trail.area)
+    update = Mock()
+    monkeypatch.setattr(trail, "update", update)
+    assert move(100, 100) == [(100, 100)]
+    update.assert_called_once_with(previous)  # erased
+    assert move(200, 200) == [(200, 200)]
+    assert trail.isVisible()
+    pressed.return_value = False
+    assert move(210, 200) == [(200, 200), (210, 200)]
+
+
+def test_left_button_released():
+    assert x11.left_button_pressed() is False
+
+
+@pytest.mark.parametrize(
+    "library",
+    [Mock(side_effect=OSError), Mock(return_value=Mock(XOpenDisplay=Mock(return_value=None)))],
+    ids=["no_library", "no_display"],
+)
+def test_button_unknown_is_not_pressed(monkeypatch, library):
+    monkeypatch.setattr("ctypes.CDLL", library)
+    x11.connection.cache_clear()
+    assert x11.left_button_pressed() is False
+    x11.connection.cache_clear()
 
 
 def test_about_shows_the_version(trail):

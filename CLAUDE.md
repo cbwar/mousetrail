@@ -32,7 +32,7 @@ uv uses Python 3.14, but the .deb runs on the system Python and PyQt (Linux Mint
 
 The code is in `src/mousetrail/`; the `mousetrail` command and `python -m mousetrail` call `main()` in `__main__.py`
 (command line). The other modules are `qt.py`, `trail.py`, `settings.py` (dialog and saved settings), `tray.py`,
-`autostart.py` and `x11.py` (`xprop` queries); `__init__.py` stays free of imports.
+`autostart.py` and `x11.py` (`xprop` and libX11 queries); `__init__.py` stays free of imports.
 
 - `qt.py` is the only module that imports PyQt (PyQt6, falling back to PyQt5); the others use
   `from .qt import QtCore, QtGui, QtWidgets`. Use fully scoped enums (`QtCore.Qt.WindowType.X`), which both accept.
@@ -46,6 +46,8 @@ The code is in `src/mousetrail/`; the `mousetrail` command and `python -m mouset
 - The last point is always kept as the start of the next movement.
 - With `--hide-fullscreen`, a 1 s timer hides the trail while the active window is fullscreen. `Trail.enabled` is the
   Enable choice and `active` what is applied; `refresh` is the only place that shows or hides.
+- With `hide_dragging` (on by default), `tick` keeps only the current point while the left button is held. The button
+  state comes from libX11 through `ctypes`: the click-through window gets no mouse events, and `xprop` cannot tell.
 - Only the trail's bounding rectangle is repainted (a full repaint of the virtual desktop costs the X server and the
   compositor a lot), united with the previous one (`area`) so that expired segments are cleared. Its margin must cover
   anything `paintEvent` draws around the points.

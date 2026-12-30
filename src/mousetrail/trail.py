@@ -6,7 +6,7 @@ import time
 from collections import deque
 
 from .qt import QtCore, QtGui, QtWidgets
-from .x11 import fullscreen_active
+from .x11 import fullscreen_active, left_button_pressed
 
 
 class Trail(QtWidgets.QWidget):
@@ -49,8 +49,9 @@ class Trail(QtWidgets.QWidget):
         x, y = pos.x(), pos.y()
         if not self.points or self.points[-1][:2] != (x, y):
             self.points.append((x, y, now))
+        dragging = self.opts.hide_dragging and left_button_pressed()
         # The last point is kept: the next movement starts from it.
-        while len(self.points) > 1 and now - self.points[0][2] > self.opts.duration:
+        while len(self.points) > 1 and (dragging or now - self.points[0][2] > self.opts.duration):
             self.points.popleft()
         area = QtCore.QRect()
         if len(self.points) > 1:

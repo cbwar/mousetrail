@@ -21,6 +21,8 @@ class SettingsDialog(QtWidgets.QDialog):
         self.size_field = self.number_field(opts.size, 1000)
         self.fullscreen_box = QtWidgets.QCheckBox()
         self.fullscreen_box.setChecked(opts.hide_fullscreen)
+        self.dragging_box = QtWidgets.QCheckBox()
+        self.dragging_box.setChecked(opts.hide_dragging)
         self.autostart_box = QtWidgets.QCheckBox()
         self.autostart_box.setChecked(autostart_enabled())
 
@@ -36,6 +38,7 @@ class SettingsDialog(QtWidgets.QDialog):
         form.addRow("Duration (s)", self.duration_field)
         form.addRow("Size (px)", self.size_field)
         form.addRow("Hide in fullscreen apps", self.fullscreen_box)
+        form.addRow("Hide while dragging", self.dragging_box)
         form.addRow("Start at login", self.autostart_box)
         form.addRow(buttons)
 
@@ -64,6 +67,7 @@ class SettingsDialog(QtWidgets.QDialog):
             "duration": self.duration_field.value(),
             "size": self.size_field.value(),
             "hide_fullscreen": self.fullscreen_box.isChecked(),
+            "hide_dragging": self.dragging_box.isChecked(),
         }
         for key, value in values.items():
             setattr(self.trail.opts, key, value)
@@ -87,6 +91,7 @@ def saved_settings(settings):
         ("duration", float, is_positive),
         ("size", float, is_positive),
         ("hide_fullscreen", bool, lambda v: True),
+        ("hide_dragging", bool, lambda v: True),
     ):
         if settings.contains(key):
             try:
