@@ -1,6 +1,7 @@
 """Fenêtre transparente qui dessine la traînée."""
 
 import itertools
+import math
 import time
 from collections import deque
 
@@ -39,7 +40,6 @@ class Trainee(QtWidgets.QWidget):
 
     def actualiser(self):
         instant = time.monotonic()
-        avait_des_points = bool(self.points)
         pos = QtGui.QCursor.pos() - self.geometry().topLeft()
         x, y = pos.x(), pos.y()
         if not self.points or self.points[-1][:2] != (x, y):
@@ -47,11 +47,20 @@ class Trainee(QtWidgets.QWidget):
         # Le dernier point reste en mémoire : il sert de départ au mouvement suivant.
         while len(self.points) > 1 and instant - self.points[0][2] > self.opts.duree:
             self.points.popleft()
-        if avait_des_points and (len(self.points) > 1 or self.visible_avant):
-            self.update()
-        self.visible_avant = len(self.points) > 1
+        zone = QtCore.QRect()
+        if len(self.points) > 1:
+            xs, ys, _ = zip(*self.points)
+            # Demi-largeur du trait (1 px au minimum) et 1 px d'anticrénelage.
+            # Borne haute : --taille inf ou démesurée ferait déborder le rectangle.
+            marge = math.ceil(max(1.0, min(self.opts.taille, 100_000)) / 2) + 1
+            coins = QtCore.QPoint(min(xs), min(ys)), QtCore.QPoint(max(xs), max(ys))
+            zone = QtCore.QRect(*coins).adjusted(-marge, -marge, marge, marge)
+        # L'ancienne zone est repeinte aussi, pour effacer ce qui a disparu.
+        if not (zone.isNull() and self.zone.isNull()):
+            self.update(zone.united(self.zone))
+        self.zone = zone
 
-    visible_avant = False
+    zone = QtCore.QRect()  # zone de la traînée à l'image précédente
 
     def activer(self, actif):
         if actif:
@@ -60,7 +69,7 @@ class Trainee(QtWidgets.QWidget):
         else:
             self.timer.stop()
             self.points.clear()
-            self.visible_avant = False
+            self.zone = QtCore.QRect()
             self.hide()
 
     def paintEvent(self, _event):
