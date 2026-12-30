@@ -2,11 +2,11 @@
 
 import platform
 import re
-import subprocess
 from importlib.metadata import version
 
 from .qt import QtCore, QtGui, QtWidgets
 from .settings import SettingsDialog
+from .x11 import xprop
 
 ABOUT = """<h3>Mousetrail {version}</h3>
 <p>Mouse trail for Linux (X11)</p>
@@ -42,13 +42,7 @@ def draw_icon():
 
 def free_area(screen):
     """Part of the screen outside the panels, which Qt ignores with several screens."""
-    try:
-        command = ["/usr/bin/xprop", "-root", "_NET_WORKAREA"]
-        result = subprocess.run(command, check=False, capture_output=True, text=True)  # noqa: S603
-        output = result.stdout
-    except OSError:
-        output = ""
-    numbers = [int(n) for n in re.findall(r"\d+", output)[:4]]
+    numbers = [int(n) for n in re.findall(r"\d+", xprop("-root", "_NET_WORKAREA"))[:4]]
     area = screen.availableGeometry()
     return area & QtCore.QRect(*numbers) if len(numbers) == 4 else area
 
