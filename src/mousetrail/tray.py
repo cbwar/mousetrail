@@ -1,7 +1,16 @@
 """System tray icon."""
 
+import platform
+from importlib.metadata import version
+
 from .qt import QtCore, QtGui, QtWidgets
 from .settings import SettingsDialog
+
+ABOUT = """<h3>Mousetrail {version}</h3>
+<p>Mouse trail for Linux (X11)</p>
+<p><a href="https://github.com/cbwar/mousetrail">github.com/cbwar/mousetrail</a></p>
+<p>Author: cbwar<br>License: GPL v3 or later</p>
+<p>Python {python}, PyQt {pyqt}, Qt {qt}</p>"""
 
 
 def draw_icon():
@@ -31,6 +40,7 @@ def draw_icon():
 
 class TrayIcon(QtWidgets.QSystemTrayIcon):
     dialog = None
+    about = None
 
     def __init__(self, trail, settings):
         super().__init__(draw_icon())
@@ -44,6 +54,7 @@ class TrayIcon(QtWidgets.QSystemTrayIcon):
         enable.setChecked(True)
         enable.toggled.connect(trail.set_active)
         self.menu.addAction("Settings…").triggered.connect(self.open_settings)
+        self.menu.addAction("About…").triggered.connect(self.open_about)
         self.menu.addAction("Quit").triggered.connect(QtWidgets.QApplication.quit)
         self.setContextMenu(self.menu)
 
@@ -53,3 +64,21 @@ class TrayIcon(QtWidgets.QSystemTrayIcon):
             self.dialog.show()
         self.dialog.raise_()
         self.dialog.activateWindow()
+
+    def open_about(self):
+        if not self.about:
+            self.about = QtWidgets.QMessageBox()
+            self.about.setModal(False)  # keep the settings dialog usable
+            self.about.setWindowTitle("About Mousetrail")
+            self.about.setIconPixmap(self.icon().pixmap(64, 64))
+            self.about.setText(
+                ABOUT.format(
+                    version=version("mousetrail"),
+                    python=platform.python_version(),
+                    pyqt=QtCore.PYQT_VERSION_STR,
+                    qt=QtCore.qVersion(),
+                )
+            )
+        self.about.show()
+        self.about.raise_()
+        self.about.activateWindow()

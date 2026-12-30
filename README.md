@@ -23,6 +23,7 @@ Lancez **Mousetrail** depuis le menu des applications, ou la commande `mousetrai
 
 - **Enable** : affiche ou masque la traînée ;
 - **Settings…** : règle la couleur, l'arc-en-ciel, la durée, la taille et le lancement à l'ouverture de session ;
+- **About…** : affiche la version, la licence, le lien du projet et les versions de Python et de Qt ;
 - **Quit** : ferme l'application.
 
 Les réglages sont enregistrés dans `~/.config/mousetrail/mousetrail.conf`. La case « Start at login »
