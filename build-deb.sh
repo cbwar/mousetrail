@@ -16,7 +16,7 @@ install -Dm644 -t "$racine/usr/lib/python3/dist-packages/mousetrail" src/mousetr
 
 cat > "$racine/usr/bin/mousetrail" <<'FIN'
 #!/usr/bin/python3
-from mousetrail import main
+from mousetrail.__main__ import main
 
 main()
 FIN
