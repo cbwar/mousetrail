@@ -1,6 +1,8 @@
 """System tray icon."""
 
 import platform
+import re
+import subprocess
 from importlib.metadata import version
 
 from .qt import QtCore, QtGui, QtWidgets
@@ -38,6 +40,19 @@ def draw_icon():
     return QtGui.QIcon(image)
 
 
+def free_area(screen):
+    """Part of the screen outside the panels, which Qt ignores with several screens."""
+    try:
+        command = ["/usr/bin/xprop", "-root", "_NET_WORKAREA"]
+        result = subprocess.run(command, check=False, capture_output=True, text=True)  # noqa: S603
+        output = result.stdout
+    except OSError:
+        output = ""
+    numbers = [int(n) for n in re.findall(r"\d+", output)[:4]]
+    area = screen.availableGeometry()
+    return area & QtCore.QRect(*numbers) if len(numbers) == 4 else area
+
+
 class TrayIcon(QtWidgets.QSystemTrayIcon):
     dialog = None
     about = None
@@ -57,6 +72,26 @@ class TrayIcon(QtWidgets.QSystemTrayIcon):
         self.menu.addAction("About…").triggered.connect(self.open_about)
         self.menu.addAction("Quit").triggered.connect(QtWidgets.QApplication.quit)
         self.setContextMenu(self.menu)
+        self.activated.connect(self.on_activated)
+
+    def on_activated(self, reason):
+        if reason == self.ActivationReason.Trigger:  # left click; Qt handles the right one
+            pos = QtGui.QCursor.pos()
+            area = free_area(QtWidgets.QApplication.screenAt(pos))
+            size = self.menu.sizeHint()
+            x = max(area.left(), min(pos.x(), area.right() + 1 - size.width()))
+            y = max(area.top(), min(pos.y(), area.bottom() + 1 - size.height()))
+            self.menu.popup(QtCore.QPoint(x, y))
+            self.grab_mouse()
+
+    def grab_mouse(self):
+        """Grab the mouse while the menu is open, so that a click elsewhere closes it.
+
+        Repeated because it fails, unreported by Qt, while the desktop still holds the mouse.
+        """
+        if self.menu.isVisible():
+            self.menu.windowHandle().setMouseGrabEnabled(True)
+            QtCore.QTimer.singleShot(50, self.grab_mouse)
 
     def open_settings(self):
         if not (self.dialog and self.dialog.isVisible()):
