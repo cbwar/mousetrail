@@ -12,10 +12,9 @@ uv run mousetrail                        # run the overlay (Ctrl+C to stop)
 uv run mousetrail --arc-en-ciel --duree 0.4 --taille 10   # --couleur "#00c8ff" for a fixed colour
 uv run ruff check                        # lint (defaults + import sorting + security rules)
 uv run ruff format                       # format (the release build runs it with --check)
+xvfb-run -a uv run --locked pytest       # tests (need Xvfb; they refuse to run on a real display)
 ./build-deb.sh                           # build dist/mousetrail_<version>_all.deb
 ```
-
-No tests are configured.
 
 To release, bump `version` in `pyproject.toml`, run `uv lock`, commit, then push the matching `v<version>` tag:
 `.github/workflows/deb.yml` lints, builds the .deb and attaches it to a GitHub release. It fails if the tag and the

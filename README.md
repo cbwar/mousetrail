@@ -46,6 +46,7 @@ Le projet utilise [uv](https://docs.astral.sh/uv/).
 uv run mousetrail          # lancer l'application
 uv run ruff check          # vérifier le code
 uv run ruff format         # formater le code
+xvfb-run -a uv run pytest  # lancer les tests (paquet xvfb)
 ./build-deb.sh             # construire le .deb dans dist/
 ```
 
