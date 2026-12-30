@@ -50,6 +50,9 @@ The code is in `src/mousetrail/`; the `mousetrail` command and `python -m mouset
 - `TrayIcon` is the tray icon (Enable / Settings… / About… / Quit) and `SettingsDialog` its settings dialog. OK writes
   to the shared `opts` namespace, which the running `Trail` reads on each frame, and to `QSettings`. `Trail.color` is a
   `QColor` cached from `opts.color` and must be updated with it.
+- On left click, `TrayIcon` places the menu itself, next to the panel: Qt ignores panels when there are several screens,
+  hence `free_area` and `xprop` (package x11-utils). `grab_mouse` repeats the grab that Qt misses while the desktop
+  holds the mouse.
 - The About dialog reads the version with `importlib.metadata`; `build-deb.sh` writes the `.dist-info` it needs.
 - Precedence is command line > saved settings > built-in defaults: `saved_settings` drops invalid saved values and
   `main` passes the rest to `ap.set_defaults()`.

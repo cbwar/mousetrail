@@ -33,7 +33,7 @@ Package: mousetrail
 Version: $version
 Architecture: all
 Maintainer: $author
-Depends: python3, python3-pyqt6 | python3-pyqt5
+Depends: python3, python3-pyqt6 | python3-pyqt5, x11-utils
 Description: Mouse trail for Linux (X11 session with a compositor)
 EOF
 

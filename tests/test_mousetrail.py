@@ -199,6 +199,18 @@ def test_left_click_opens_the_menu(trail, reason, visible):
     tray.menu.close()
 
 
+def test_menu_stays_clear_of_the_panel(trail, monkeypatch):
+    screen = QtWidgets.QApplication.primaryScreen().geometry()
+    area = screen.adjusted(0, 0, 0, -40)
+    output = f"_NET_WORKAREA(CARDINAL) = 0, 0, {area.width()}, {area.height()}"
+    monkeypatch.setattr("subprocess.run", Mock(return_value=Mock(stdout=output)))
+    QtGui.QCursor.setPos(screen.bottomRight())
+    tray = TrayIcon(trail, open_settings_file())
+    tray.activated.emit(tray.ActivationReason.Trigger)
+    assert tray.menu.geometry().bottomRight() == area.bottomRight()
+    tray.menu.close()
+
+
 def test_deactivating_stops_clears_and_hides(trail):
     trail.points.extend([(0, 0, 0.0), (5, 5, 0.0)])
     trail.set_active(False)
