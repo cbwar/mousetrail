@@ -13,6 +13,7 @@ chmod 755 "$racine"
 mkdir -p "$racine"/{DEBIAN,usr/bin,usr/share/applications}
 
 install -Dm644 -t "$racine/usr/lib/python3/dist-packages/mousetrail" src/mousetrail/*.py
+install -Dm644 LICENSE "$racine/usr/share/doc/mousetrail/copyright"
 
 cat > "$racine/usr/bin/mousetrail" <<'FIN'
 #!/usr/bin/python3
