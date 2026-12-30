@@ -28,5 +28,10 @@ All the code is in `src/mousetrail/__init__.py`; the `mousetrail` command calls 
   than `--duree`. `paintEvent` then draws each segment with opacity and width fading with age.
 - The last point is always kept as the start of the next movement, and `visible_avant` triggers one final repaint to
   clear the trail once it has expired.
+- `Icone` is the tray icon (Activer / Configurer… / Quitter) and `Configuration` its settings dialog. OK writes to the
+  shared `opts` namespace, which the running `Trainee` reads on each frame, and to `QSettings`. `Trainee.couleur` is a
+  `QColor` cached from `opts.couleur` and must be updated with it.
+- Precedence is command line > saved settings > built-in defaults: `valeurs_enregistrees` drops invalid saved values and
+  `main` passes the rest to `ap.set_defaults()`.
 
 Identifiers, comments, CLI options and messages are in French.
