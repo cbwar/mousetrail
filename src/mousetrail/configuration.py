@@ -1,5 +1,6 @@
 """Dialogue de configuration et réglages enregistrés."""
 
+from .demarrage import activer_demarrage, demarrage_actif
 from .qt import QtGui, QtWidgets
 
 
@@ -18,6 +19,8 @@ class Configuration(QtWidgets.QDialog):
         self.arc_en_ciel.setChecked(opts.arc_en_ciel)
         self.duree = self.champ_nombre(opts.duree, 60)
         self.taille = self.champ_nombre(opts.taille, 1000)
+        self.au_demarrage = QtWidgets.QCheckBox()
+        self.au_demarrage.setChecked(demarrage_actif())
 
         b = QtWidgets.QDialogButtonBox.StandardButton
         boutons = QtWidgets.QDialogButtonBox(b.Ok | b.Cancel)
@@ -31,6 +34,7 @@ class Configuration(QtWidgets.QDialog):
         formulaire.addRow("Arc-en-ciel", self.arc_en_ciel)
         formulaire.addRow("Durée (s)", self.duree)
         formulaire.addRow("Taille (px)", self.taille)
+        formulaire.addRow("Lancer à l'ouverture de session", self.au_demarrage)
         formulaire.addRow(boutons)
 
     def champ_nombre(self, valeur, maximum):
@@ -62,6 +66,9 @@ class Configuration(QtWidgets.QDialog):
             setattr(self.fenetre.opts, cle, valeur)
             self.reglages.setValue(cle, valeur)
         self.fenetre.couleur = self.couleur
+        # Sans changement, le fichier existant (et ses retouches) est laissé tel quel.
+        if self.au_demarrage.isChecked() != demarrage_actif():
+            activer_demarrage(self.au_demarrage.isChecked())
 
 
 def valeurs_enregistrees(reglages):

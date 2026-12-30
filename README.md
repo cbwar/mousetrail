@@ -22,10 +22,11 @@ Pour le désinstaller : `sudo apt remove mousetrail`.
 Lancez **Mousetrail** depuis le menu des applications, ou la commande `mousetrail`. Le menu de l'icône propose :
 
 - **Activer** : affiche ou masque la traînée ;
-- **Configurer…** : règle la couleur, l'arc-en-ciel, la durée et la taille ;
+- **Configurer…** : règle la couleur, l'arc-en-ciel, la durée, la taille et le lancement à l'ouverture de session ;
 - **Quitter** : ferme l'application.
 
-Les réglages sont enregistrés dans `~/.config/mousetrail/mousetrail.conf`.
+Les réglages sont enregistrés dans `~/.config/mousetrail/mousetrail.conf`. La case « Lancer à l'ouverture de session »
+crée ou supprime `~/.config/autostart/mousetrail.desktop`.
 
 ### Options de la ligne de commande
 

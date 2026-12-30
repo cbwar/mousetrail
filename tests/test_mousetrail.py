@@ -48,6 +48,11 @@ def enregistrer(fichier, contenu):
     fichier.write_text(f"[General]\n{contenu}\n")
 
 
+def cliquer(dialogue, bouton):
+    boutons = dialogue.findChild(QtWidgets.QDialogButtonBox)
+    boutons.button(getattr(QtWidgets.QDialogButtonBox.StandardButton, bouton)).click()
+
+
 def test_valeurs_valides_restaurees_avec_leur_type(fichier):
     enregistrer(fichier, "couleur=red\narc_en_ciel=false\nduree=2\ntaille=12.5")
     valeurs = valeurs_enregistrees(reglages())
@@ -106,14 +111,68 @@ def test_dialogue_applique_et_enregistre_seulement_sur_ok(trainee, bouton):
     dialogue.arc_en_ciel.setChecked(True)
     dialogue.duree.setValue(1.5)
     dialogue.taille.setValue(20)
-    boutons = dialogue.findChild(QtWidgets.QDialogButtonBox)
-    boutons.button(getattr(QtWidgets.QDialogButtonBox.StandardButton, bouton)).click()
+    cliquer(dialogue, bouton)
 
     choix = {"couleur": "#ff0000", "arc_en_ciel": True, "duree": 1.5, "taille": 20.0}
     ok = bouton == "Ok"
     assert vars(trainee.opts) == (choix if ok else avant)
     assert trainee.couleur.name() == (choix if ok else avant)["couleur"]
     assert valeurs_enregistrees(reglages()) == (choix if ok else {})
+
+
+@pytest.fixture(autouse=True)
+def demarrage(tmp_path, monkeypatch):
+    """Fichier autostart temporaire, à la place de celui de l'utilisateur."""
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
+    return tmp_path / "autostart" / "mousetrail.desktop"
+
+
+def valider(trainee, cocher, bouton="Ok"):
+    """Ouvre le dialogue, règle la case, valide et rend son état à l'ouverture."""
+    dialogue = Configuration(trainee, reglages())
+    avant = dialogue.au_demarrage.isChecked()
+    dialogue.au_demarrage.setChecked(cocher)
+    cliquer(dialogue, bouton)
+    return avant
+
+
+def test_case_demarrage_cree_et_supprime_le_fichier(trainee, demarrage):
+    valider(trainee, True, "Cancel")
+    assert not demarrage.exists()
+    valider(trainee, True)
+    assert valider(trainee, False, "Cancel")
+    demarrage.write_text("retouche")
+    valider(trainee, True)  # case inchangée : le fichier n'est pas réécrit
+    assert demarrage.read_text() == "retouche"
+    valider(trainee, False)
+    assert not demarrage.exists()
+
+
+def test_entree_desactivee_par_le_bureau_reactivee(trainee, demarrage):
+    valider(trainee, True)
+    demarrage.write_text(demarrage.read_text() + "X-GNOME-Autostart-enabled=false\n")
+    assert not valider(trainee, True)
+    assert "enabled=false" not in demarrage.read_text()
+
+
+@pytest.mark.parametrize(
+    ("programme", "commande"),
+    [
+        ("/usr/bin/mousetrail", "mousetrail"),
+        ("/a b/$x/100%/mousetrail", r'''"/a b/\\$x/100%%/mousetrail"'''),
+    ],
+    ids=["paquet", "chemin_special"],
+)
+def test_commande_de_demarrage(trainee, demarrage, monkeypatch, programme, commande):
+    monkeypatch.setattr(sys, "argv", [programme])
+    valider(trainee, True)
+    assert f"Exec={commande}\n" in demarrage.read_text()
+
+
+def test_echec_d_ecriture_sans_plantage(trainee, demarrage, capsys):
+    demarrage.parent.write_text("un fichier à la place du dossier")
+    valider(trainee, True)
+    assert "inchangé" in capsys.readouterr().err
 
 
 def test_desactiver_arrete_vide_et_masque(trainee):
