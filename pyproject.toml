@@ -1,7 +1,7 @@
 [project]
 name = "mousetrail"
 version = "0.1.0"
-description = "Traînée de souris pour Linux (session X11 avec compositeur)"
+description = "Mouse trail for Linux (X11 session with a compositor)"
 readme = "README.md"
 license = "GPL-3.0-or-later"
 license-files = ["LICENSE"]
@@ -34,4 +34,4 @@ target-version = "py312"
 extend-select = ["I", "S"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/*" = ["S101"]  # assert est la façon d'écrire un test pytest
+"tests/*" = ["S101"]  # assert is how pytest tests are written

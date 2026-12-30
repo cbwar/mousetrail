@@ -1,10 +1,10 @@
-"""Qt pour X11 : PyQt6, à défaut PyQt5."""
+"""Qt for X11: PyQt6, falling back to PyQt5."""
 
 import os
 import sys
 
 if os.environ.get("XDG_SESSION_TYPE") == "wayland":
-    sys.exit("Session Wayland détectée : ce script ne fonctionne que sous X11.")
+    sys.exit("Wayland session detected: this program only works on X11.")
 os.environ["QT_QPA_PLATFORM"] = "xcb"
 
 try:

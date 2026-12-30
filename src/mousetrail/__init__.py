@@ -1,1 +1,1 @@
-"""Traînée de souris pour Linux (session X11 avec compositeur)."""
+"""Mouse trail for Linux (X11 session with a compositor)."""

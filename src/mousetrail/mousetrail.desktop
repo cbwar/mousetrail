@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=Mousetrail
-Comment=Traînée de souris
+Comment=Mouse trail
 Exec=mousetrail
 Icon=input-mouse
 Categories=Utility;

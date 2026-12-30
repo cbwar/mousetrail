@@ -21,21 +21,21 @@ Pour le désinstaller : `sudo apt remove mousetrail`.
 
 Lancez **Mousetrail** depuis le menu des applications, ou la commande `mousetrail`. Le menu de l'icône propose :
 
-- **Activer** : affiche ou masque la traînée ;
-- **Configurer…** : règle la couleur, l'arc-en-ciel, la durée, la taille et le lancement à l'ouverture de session ;
-- **Quitter** : ferme l'application.
+- **Enable** : affiche ou masque la traînée ;
+- **Settings…** : règle la couleur, l'arc-en-ciel, la durée, la taille et le lancement à l'ouverture de session ;
+- **Quit** : ferme l'application.
 
-Les réglages sont enregistrés dans `~/.config/mousetrail/mousetrail.conf`. La case « Lancer à l'ouverture de session »
+Les réglages sont enregistrés dans `~/.config/mousetrail/mousetrail.conf`. La case « Start at login »
 crée ou supprime `~/.config/autostart/mousetrail.desktop`.
 
 ### Options de la ligne de commande
 
 | Option | Effet | Valeur par défaut |
 | --- | --- | --- |
-| `--couleur` | Couleur, par nom ou par code (`red`, `"#ff8800"`) | `#00c8ff` |
-| `--arc-en-ciel` | Couleurs changeantes | désactivé |
-| `--duree` | Durée de la traînée, en secondes | `0.4` |
-| `--taille` | Épaisseur, en pixels | `10` |
+| `--color` | Couleur, par nom ou par code (`red`, `"#ff8800"`) | `#00c8ff` |
+| `--rainbow` | Couleurs changeantes | désactivé |
+| `--duration` | Durée de la traînée, en secondes | `0.4` |
+| `--size` | Épaisseur, en pixels | `10` |
 
 Une option donnée au lancement est prioritaire sur le réglage enregistré.
 
