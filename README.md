@@ -46,6 +46,7 @@ Le projet utilise [uv](https://docs.astral.sh/uv/).
 uv run mousetrail          # lancer l'application
 uv run ruff check          # vérifier le code
 uv run ruff format         # formater le code
+xvfb-run -a uv run pytest  # lancer les tests (paquet xvfb)
 ./build-deb.sh             # construire le .deb dans dist/
 ```
 
@@ -54,8 +55,8 @@ uv run ruff format         # formater le code
 1. Modifiez `version` dans `pyproject.toml`, lancez `uv lock` et committez.
 2. Poussez le tag correspondant, par exemple `git tag v0.2.0 && git push origin v0.2.0`.
 
-GitHub Actions vérifie le code, construit le `.deb` et l'attache à une nouvelle release. La publication échoue si le tag
-ne correspond pas à la version.
+GitHub Actions vérifie le code, lance les tests, construit le `.deb` et l'attache à une nouvelle release. La
+publication échoue si le tag ne correspond pas à la version.
 
 ## Licence
 

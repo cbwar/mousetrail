@@ -8,17 +8,18 @@ permissions:
   contents: write
 
 jobs:
+  verifier:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/verifications.yml
+
   deb:
+    needs: verifier
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-      - name: Vérifier le code
-        run: |
-          uv run --locked ruff check
-          uv run --locked ruff format --check
       - name: Construire le paquet
         run: ./build-deb.sh
       - name: Publier la release
