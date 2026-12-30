@@ -47,9 +47,10 @@ The code is in `src/mousetrail/`; the `mousetrail` command and `python -m mouset
 - Only the trail's bounding rectangle is repainted (a full repaint of the virtual desktop costs the X server and the
   compositor a lot), united with the previous one (`area`) so that expired segments are cleared. Its margin must cover
   anything `paintEvent` draws around the points.
-- `TrayIcon` is the tray icon (Enable / Settings… / Quit) and `SettingsDialog` its settings dialog. OK writes to the
-  shared `opts` namespace, which the running `Trail` reads on each frame, and to `QSettings`. `Trail.color` is a
+- `TrayIcon` is the tray icon (Enable / Settings… / About… / Quit) and `SettingsDialog` its settings dialog. OK writes
+  to the shared `opts` namespace, which the running `Trail` reads on each frame, and to `QSettings`. `Trail.color` is a
   `QColor` cached from `opts.color` and must be updated with it.
+- The About dialog reads the version with `importlib.metadata`; `build-deb.sh` writes the `.dist-info` it needs.
 - Precedence is command line > saved settings > built-in defaults: `saved_settings` drops invalid saved values and
   `main` passes the rest to `ap.set_defaults()`.
 - Start at login: the autostart file is the only state (no `QSettings` key). `src/mousetrail/mousetrail.desktop` is both

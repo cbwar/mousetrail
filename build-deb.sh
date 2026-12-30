@@ -13,6 +13,10 @@ chmod 755 "$root"
 mkdir -p "$root"/{DEBIAN,usr/bin}
 
 install -Dm644 -t "$root/usr/lib/python3/dist-packages/mousetrail" src/mousetrail/{*.py,*.desktop}
+# Read by importlib.metadata for the About dialog.
+info="$root/usr/lib/python3/dist-packages/mousetrail-$version.dist-info"
+mkdir "$info"
+printf 'Metadata-Version: 2.1\nName: mousetrail\nVersion: %s\n' "$version" > "$info/METADATA"
 install -Dm644 -t "$root/usr/share/applications" src/mousetrail/mousetrail.desktop
 install -Dm644 LICENSE "$root/usr/share/doc/mousetrail/copyright"
 

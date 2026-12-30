@@ -3,6 +3,7 @@
 import os
 import sys
 from argparse import Namespace
+from importlib.metadata import version
 from unittest.mock import Mock
 
 import pytest
@@ -11,6 +12,7 @@ from mousetrail import __main__
 from mousetrail.qt import QtCore, QtGui, QtWidgets
 from mousetrail.settings import SettingsDialog, saved_settings
 from mousetrail.trail import Trail
+from mousetrail.tray import TrayIcon
 
 # The tests open windows: never on the user's desktop.
 if "xvfb-run" not in os.environ.get("XAUTHORITY", ""):
@@ -198,3 +200,11 @@ def test_deactivating_stops_clears_and_hides(trail):
     trail.set_active(True)
     assert trail.timer.isActive()
     assert trail.isVisible()
+
+
+def test_about_shows_the_version(trail):
+    tray = TrayIcon(trail, open_settings_file())
+    next(a for a in tray.menu.actions() if a.text() == "About…").trigger()
+    assert tray.about.isVisible()
+    assert f"Mousetrail {version('mousetrail')}<" in tray.about.text()
+    tray.about.close()
