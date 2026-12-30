@@ -28,12 +28,14 @@ uv uses Python 3.14, but the .deb runs on the system Python and PyQt (Linux Mint
 
 ## Architecture
 
-All the code is in `src/mousetrail/__init__.py`; the `mousetrail` command calls its `main()`.
+The code is in `src/mousetrail/`; the `mousetrail` command and `python -m mousetrail` call `main()` in `__main__.py`
+(command line). The other modules are `qt.py`, `trainee.py`, `configuration.py` (dialog and saved settings) and
+`icone.py`; `__init__.py` stays free of imports.
 
-- The Wayland check and `QT_QPA_PLATFORM=xcb` run at import time and must stay before the Qt imports. Importing the
-  module in a Wayland session exits the process.
-- Qt is imported from PyQt6 with a PyQt5 fallback: keep the import lists in sync and use fully scoped enums
-  (`Qt.WindowType.X`), which both accept.
+- `qt.py` is the only module that imports PyQt (PyQt6, falling back to PyQt5); the others use
+  `from .qt import QtCore, QtGui, QtWidgets`. Use fully scoped enums (`QtCore.Qt.WindowType.X`), which both accept.
+- The Wayland check and `QT_QPA_PLATFORM=xcb` are in `qt.py` and must stay before the Qt imports. Importing any module
+  that uses Qt in a Wayland session exits the process.
 - `Trainee` is a single transparent, click-through window covering the whole virtual desktop. It receives no mouse
   events: a 16 ms timer (`actualiser`) polls `QCursor.pos()`, converts it to window coordinates, and drops points older
   than `--duree`. `paintEvent` then draws each segment with opacity and width fading with age.
