@@ -19,7 +19,7 @@ Pour le désinstaller : `sudo apt remove mousetrail`.
 
 ## Utilisation
 
-Lancez **Mousetrail** depuis le menu des applications, ou la commande `mousetrail`. Le menu de l'icône propose :
+Lancez **Mousetrail** depuis le menu des applications, ou la commande `mousetrail`. Le menu de l'icône (clic gauche ou droit) propose :
 
 - **Enable** : affiche ou masque la traînée ;
 - **Settings…** : règle la couleur, l'arc-en-ciel, la durée, la taille et le lancement à l'ouverture de session ;

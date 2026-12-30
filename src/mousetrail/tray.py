@@ -57,6 +57,11 @@ class TrayIcon(QtWidgets.QSystemTrayIcon):
         self.menu.addAction("About…").triggered.connect(self.open_about)
         self.menu.addAction("Quit").triggered.connect(QtWidgets.QApplication.quit)
         self.setContextMenu(self.menu)
+        self.activated.connect(self.on_activated)
+
+    def on_activated(self, reason):
+        if reason == self.ActivationReason.Trigger:  # left click; Qt handles the right one
+            self.menu.popup(QtGui.QCursor.pos())
 
     def open_settings(self):
         if not (self.dialog and self.dialog.isVisible()):

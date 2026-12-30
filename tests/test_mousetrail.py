@@ -191,6 +191,14 @@ def test_write_failure_does_not_crash(trail, autostart, capsys):
     assert "unchanged" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize("reason, visible", [("Trigger", True), ("Context", False)])
+def test_left_click_opens_the_menu(trail, reason, visible):
+    tray = TrayIcon(trail, open_settings_file())
+    tray.activated.emit(getattr(tray.ActivationReason, reason))
+    assert tray.menu.isVisible() == visible
+    tray.menu.close()
+
+
 def test_deactivating_stops_clears_and_hides(trail):
     trail.points.extend([(0, 0, 0.0), (5, 5, 0.0)])
     trail.set_active(False)
