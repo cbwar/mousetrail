@@ -41,8 +41,9 @@ The code is in `src/mousetrail/`; the `mousetrail` command and `python -m mouset
 - Single instance: `acquire_lock()` holds an `flock` in `XDG_RUNTIME_DIR`. It runs after option validation, so `--help`
   still works, and before anything is shown. Code or tests that run `main()` must isolate `XDG_RUNTIME_DIR`.
 - `Trail` is a single transparent, click-through window covering the whole virtual desktop. It receives no mouse
-  events: a 16 ms timer (`tick`) polls `QCursor.pos()`, converts it to window coordinates, and drops points older
-  than `--duration`. `paintEvent` then draws each segment with opacity and width fading with age.
+  events: a 16 ms timer (`tick`, 50 ms while the cursor is still and the trail is gone) polls `QCursor.pos()`,
+  converts it to window coordinates, and drops points older than `--duration`. `paintEvent` then draws each segment
+  with opacity and width fading with age.
 - The last point is always kept as the start of the next movement.
 - With `--hide-fullscreen`, a 1 s timer hides the trail while the active window is fullscreen. `Trail.enabled` is the
   Enable choice and `active` what is applied; `refresh` is the only place that shows or hides.

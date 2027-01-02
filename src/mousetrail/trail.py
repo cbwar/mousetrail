@@ -47,12 +47,17 @@ class Trail(QtWidgets.QWidget):
         now = time.monotonic()
         pos = QtGui.QCursor.pos() - self.geometry().topLeft()
         x, y = pos.x(), pos.y()
-        if not self.points or self.points[-1][:2] != (x, y):
+        moved = not self.points or self.points[-1][:2] != (x, y)
+        if moved:
             self.points.append((x, y, now))
         dragging = self.opts.hide_dragging and left_button_pressed()
         # The last point is kept: the next movement starts from it.
         while len(self.points) > 1 and (dragging or now - self.points[0][2] > self.opts.duration):
             self.points.popleft()
+        # Poll less often while idle. Set only on change: it restarts the timer.
+        interval = 16 if moved or len(self.points) > 1 else 50
+        if interval != self.timer.interval():
+            self.timer.setInterval(interval)
         area = QtCore.QRect()
         if len(self.points) > 1:
             xs, ys, _ = zip(*self.points)
