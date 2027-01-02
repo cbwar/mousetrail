@@ -336,6 +336,23 @@ def test_nothing_drawn_while_dragging(trail, monkeypatch):
     assert move(210, 200) == [(200, 200), (210, 200)]
 
 
+def test_timer_slows_down_when_idle(trail, monkeypatch):
+    clock = Mock()
+    monkeypatch.setattr(trail_module.time, "monotonic", clock)
+
+    def tick(now, x):
+        clock.return_value = now
+        QtGui.QCursor.setPos(trail.geometry().topLeft() + QtCore.QPoint(x, 10))
+        trail.tick()
+        return trail.timer.interval()
+
+    tick(0, 10)
+    assert tick(0.1, 50) == 16
+    assert tick(0.2, 50) == 16  # still fading
+    assert tick(1, 50) == 50
+    assert tick(2, 90) == 16  # moving again, although the old point is already gone
+
+
 def test_left_button_released():
     assert x11.left_button_pressed() is False
 
